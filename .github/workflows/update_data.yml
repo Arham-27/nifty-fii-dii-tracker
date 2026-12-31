@@ -34,7 +34,3 @@ jobs:
           git add fii_dii_live_data.csv fii_dii_fno_oi.csv bulk_block_deals_live.csv fii_derivatives_stats_latest.xls || true
           git diff --staged --quiet || git commit -m "Auto-update FII/DII, F&O & deals data"
           git push
-```[cite: 7]
-
-3. Make sure the very last line is **`          git push`** with nothing below it, then click **Commit changes**.
-4. Go back to the **Actions** tab and click **Run workflow** again.
