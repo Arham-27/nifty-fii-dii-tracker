@@ -1,0 +1,47 @@
+name: Auto-Update Nifty 50, FII/DII & F&O Data
+
+on:
+  schedule:
+    # Mon-Fri at 6:00 PM IST (12:30 UTC) and 7:30 PM IST (14:00 UTC)
+    - cron: "30 12 * * 1-5"
+    - cron: "0 14 * * 1-5"
+  workflow_dispatch: # Lets you click "Run workflow" manually anytime
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install requests pandas
+
+      - name: Fetch latest NSE data (Cash, F&O OI, Stats XLS, Bulk/Block Deals)
+        run: python fetch_fii_dii_live.py
+
+      - name: Commit updated data files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fii_dii_live_data.csv fii_dii_fno_oi.csv bulk_block_deals_live.csv fii_derivatives_stats_latest.xls || true
+          git diff --staged --quiet || git commit -m "Auto-update FII/DII, F&O & deals data"
+          git push
+```[cite: 7]
+
+4. Click **Commit changes** (top-right).
+
+### Then: Test-Run & Turn On Your Website Link
+1. Go to the **Actions** tab → click **Auto-Update Nifty 50, FII/DII & F&O Data** on the left → click **Run workflow** → **Run workflow**.
+2. Wait ~30 seconds to see if it gets a green checkmark (and creates your CSV files).
+3. Go to **Settings → Pages** → under **Source**, choose **Deploy from a branch** → select **`main`** and **`/ (root)`** → click **Save**.
+
+Send a screenshot of the **Actions** run once you trigger it so we can verify it succeeded (or fix any `403` / permission issue if one pops up).
