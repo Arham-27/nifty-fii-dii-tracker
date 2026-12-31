@@ -2,10 +2,9 @@ name: Auto-Update Nifty 50, FII/DII & F&O Data
 
 on:
   schedule:
-    # Mon-Fri at 6:00 PM IST (12:30 UTC) and 7:30 PM IST (14:00 UTC)
     - cron: "30 12 * * 1-5"
     - cron: "0 14 * * 1-5"
-  workflow_dispatch: # Lets you click "Run workflow" manually anytime
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -25,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: pip install requests pandas
 
-      - name: Fetch latest NSE data (Cash, F&O OI, Stats XLS, Bulk/Block Deals)
+      - name: Fetch latest NSE data
         run: python fetch_fii_dii_live.py
 
       - name: Commit updated data files
@@ -37,11 +36,5 @@ jobs:
           git push
 ```[cite: 7]
 
-4. Click **Commit changes** (top-right).
-
-### Then: Test-Run & Turn On Your Website Link
-1. Go to the **Actions** tab → click **Auto-Update Nifty 50, FII/DII & F&O Data** on the left → click **Run workflow** → **Run workflow**.
-2. Wait ~30 seconds to see if it gets a green checkmark (and creates your CSV files).
-3. Go to **Settings → Pages** → under **Source**, choose **Deploy from a branch** → select **`main`** and **`/ (root)`** → click **Save**.
-
-Send a screenshot of the **Actions** run once you trigger it so we can verify it succeeded (or fix any `403` / permission issue if one pops up).
+3. Make sure the very last line is **`          git push`** with nothing below it, then click **Commit changes**.
+4. Go back to the **Actions** tab and click **Run workflow** again.
