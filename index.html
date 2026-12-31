@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nifty 50 — FII/DII Cash, F&amp;O OI &amp; Deals Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111a2e;
+      --card-hover: #17233d;
+      --border: #22304f;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 1320px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 18px;
+    }
+    h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--blue); padding: 6px 12px; border-radius: 999px; font-size: 0.78rem;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .banner {
+      background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 0.82rem;
+      margin-bottom: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--card-hover); color: var(--text); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16); color: #fff;
+      border-color: var(--blue);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.32rem; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 0.98rem; font-weight: 600; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"], select {
+      background: #0d1526; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; border-radius: 7px; font-size: 0.84rem; outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--blue); }
+    .btn {
+      background: #1a2946; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 7px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #23365b; }
+    .file-label {
+      display: inline-block; background: rgba(56, 189, 248, 0.14); color: var(--blue);
+      border: 1px dashed rgba(56, 189, 248, 0.5); padding: 6px 11px; border-radius: 7px;
+      font-size: 0.8rem; cursor: pointer;
+    }
+    .file-label input { display: none; }
+    .chart-wrap { position: relative; height: 290px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+    th, td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      text-align: right; white-space: nowrap;
+    }
+    th:first-child, td:first-child, .left { text-align: left; }
+    th {
+      color: var(--muted); font-weight: 600; font-size: 0.76rem;
+      text-transform: uppercase; letter-spacing: 0.03em; background: rgba(13, 21, 38, 0.6);
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.73rem; font-weight: 700;
+    }
+    .badge-buy { background: rgba(16, 185, 129, 0.18); color: var(--green); }
+    .badge-sell { background: rgba(239, 68, 68, 0.18); color: var(--red); }
+    .badge-bulk { background: rgba(56, 189, 248, 0.18); color: var(--blue); }
+    .badge-block { background: rgba(167, 139, 250, 0.18); color: var(--purple); }
+    .muted { color: var(--muted); }
+    footer {
+      text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 20px; padding-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Nifty 50 — FII / DII Cash, F&amp;O OI &amp; Deals</h1>
+        <div class="subtitle">Auto-updates from GitHub Pages CSVs every 5 min (or load local CSV files anytime)</div>
+      </div>
+      <div class="status-pill"><span class="dot"></span><span id="lastSync">Ready (snapshot loaded)</span></div>
+    </header>
+
+    <div class="banner">
+      <span><strong>Hosting note:</strong> On GitHub Pages, this page automatically fetches <code>fii_dii_live_data.csv</code>, <code>fii_dii_fno_oi.csv</code>, and <code>bulk_block_deals_live.csv</code> from the same folder. Opened locally, use the upload buttons to load fresh CSVs.</span>
+      <button class="btn" onclick="autoLoadAll()">Refresh CSVs Now</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="cash">1. Cash FII / DII</button>
+      <button class="tab-btn" data-tab="fno">2. F&amp;O OI (Calls / Puts / Futures)</button>
+      <button class="tab-btn" data-tab="deals">3. Bulk &amp; Block Deals (Companies)</button>
+    </div>
+
+    <!-- TAB 1: CASH -->
+    <section id="tab-cash" class="tab-panel active">
+      <div class="kpi-grid" id="cashKpis"></div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Daily FII vs DII Net Flow (₹ Cr)</div>
+          </div>
+          <div class="chart-wrap"><canvas id="cashBarChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Cumulative Net Flow (₹ Cr)</div>
+          </div>
+          <div class="chart-wrap"><canvas id="cashLineChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Daily Cash Market Activity</div>
+          <div class="controls">
+            <input type="text" id="cashSearch" placeholder="Search date..." />
+            <label class="file-label">Upload Cash CSV<input type="file" accept=".csv" id="cashFileInput" /></label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>FII Buy (Cr)</th>
+                <th>FII Sell (Cr)</th>
+                <th>FII Net (Cr)</th>
+                <th>DII Net (Cr)</th>
+                <th>Combined Net (Cr)</th>
+                <th>Nifty 50</th>
+              </tr>
+            </thead>
+            <tbody id="cashTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: F&O OI -->
+    <section id="tab-fno" class="tab-panel">
+      <div class="kpi-grid" id="fnoKpis"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Participant-wise Net Contracts (Latest Session)</div>
+          <div class="controls">
+            <label class="file-label">Upload F&amp;O OI CSV<input type="file" accept=".csv" id="fnoFileInput" /></label>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="fnoChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Participant-wise Open Interest Table (Index &amp; Stock F&amp;O)</div>
+          <div class="controls">
+            <select id="fnoDateFilter"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="left">Participant</th>
+                <th>Idx Fut Net</th>
+                <th>Idx Fut Long %</th>
+                <th>Idx Call Net</th>
+                <th>Idx Put Net</th>
+                <th>Stk Fut Net</th>
+                <th>Stk Call Net</th>
+                <th>Stk Put Net</th>
+              </tr>
+            </thead>
+            <tbody id="fnoTableBody"></tbody>
+          </table>
+        </div>
+        <div class="subtitle" style="margin-top:10px;">
+          Note: NSE publishes participant-wise OI once daily after close. For index-wise ₹ Cr buy/sell split (NIFTY, BANKNIFTY, FINNIFTY), see <code>fii_derivatives_stats_latest.xls</code> generated by <code>fetch_fii_dii_live.py</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DEALS -->
+    <section id="tab-deals" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">NSE Bulk &amp; Block Deals (Company &amp; Institutional Client Names)</div>
+          <div class="controls">
+            <input type="text" id="dealsSearch" placeholder="Search company, symbol, client..." />
+            <select id="dealsTypeFilter">
+              <option value="ALL">All Types</option>
+              <option value="BULK">Bulk Only</option>
+              <option value="BLOCK">Block Only</option>
+            </select>
+            <select id="dealsSideFilter">
+              <option value="ALL">Buy &amp; Sell</option>
+              <option value="BUY">Buy Only</option>
+              <option value="SELL">Sell Only</option>
+            </select>
+            <label class="file-label">Upload Deals CSV<input type="file" accept=".csv" id="dealsFileInput" /></label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="left">Type</th>
+                <th class="left">Symbol</th>
+                <th class="left">Company</th>
+                <th class="left">Client / Institution</th>
+                <th class="left">Side</th>
+                <th>Qty</th>
+                <th>Price (₹)</th>
+                <th>Value (₹ Cr)</th>
+              </tr>
+            </thead>
+            <tbody id="dealsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Data source: NSE India public provisional reports &amp; archives. Individual stock-by-stock FII/DII trades outside Bulk/Block Deals are not publicly disclosed by exchanges.
+    </footer>
+  </div>
+
+  <script>
+    // --- Helpers ---
+    const fmtNum = (n, dec = 2) => {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return "—";
+      return Number(n).toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    };
+    const fmtSigned = (n, dec = 2) => {
+      if (n === null || n === undefined || Number.isNaN(Number(n))) return "—";
+      const num = Number(n);
+      return `${num > 0 ? "+" : ""}${fmtNum(num, dec)}`;
+    };
+    const cls = (n) => (Number(n) > 0 ? "pos" : Number(n) < 0 ? "neg" : "");
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const parseLine = (line) => {
+        const res = [];
+        let cur = "", inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === "," && !inQ) { res.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      };
+      const headers = parseLine(lines[0]);
+      return lines.slice(1).map(l => {
+        const vals = parseLine(l);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
+        return obj;
+      });
+    }
+
+    // --- Initial Snapshot Data (Dec 2026) ---
+    let cashRows = [
+      { Date: "30-Dec-2026", FII_Buy_Cr: 13379.39, FII_Sell_Cr: 13748.47, FII_Net_Cr: -369.08, DII_Net_Cr: 2479.38, Combined_FII_DII_Net_Cr: 2110.30, Nifty50_Last: 25078.65 },
+      { Date: "29-Dec-2026", FII_Buy_Cr: 13090.16, FII_Sell_Cr: 8359.14, FII_Net_Cr: 4731.02, DII_Net_Cr: -2094.09, Combined_FII_DII_Net_Cr: 2636.93, Nifty50_Last: 25274.85 },
+      { Date: "28-Dec-2026", FII_Buy_Cr: 7639.89, FII_Sell_Cr: 6341.95, FII_Net_Cr: 1297.94, DII_Net_Cr: -441.85, Combined_FII_DII_Net_Cr: 856.09, Nifty50_Last: null },
+      { Date: "24-Dec-2026", FII_Buy_Cr: 7177.25, FII_Sell_Cr: 9032.40, FII_Net_Cr: -1855.15, DII_Net_Cr: 2211.20, Combined_FII_DII_Net_Cr: 356.05, Nifty50_Last: null },
+      { Date: "23-Dec-2026", FII_Buy_Cr: 10367.89, FII_Sell_Cr: 10353.56, FII_Net_Cr: 14.33, DII_Net_Cr: 160.50, Combined_FII_DII_Net_Cr: 174.83, Nifty50_Last: null },
+      { Date: "22-Dec-2026", FII_Buy_Cr: 11542.58, FII_Sell_Cr: 14076.89, FII_Net_Cr: -2534.31, DII_Net_Cr: 3331.44, Combined_FII_DII_Net_Cr: 797.13, Nifty50_Last: null },
+      { Date: "21-Dec-2026", FII_Buy_Cr: 13769.35, FII_Sell_Cr: 23199.02, FII_Net_Cr: -9429.67, DII_Net_Cr: 7654.64, Combined_FII_DII_Net_Cr: -1775.03, Nifty50_Last: null },
+      { Date: "18-Dec-2026", FII_Buy_Cr: 34773.36, FII_Sell_Cr: 30647.19, FII_Net_Cr: 4126.17, DII_Net_Cr: -150.79, Combined_FII_DII_Net_Cr: 3975.38, Nifty50_Last: null },
+      { Date: "17-Dec-2026", FII_Buy_Cr: 14220.80, FII_Sell_Cr: 12748.14, FII_Net_Cr: 1472.66, DII_Net_Cr: 1350.49, Combined_FII_DII_Net_Cr: 2823.15, Nifty50_Last: null },
+      { Date: "16-Dec-2026", FII_Buy_Cr: 15165.96, FII_Sell_Cr: 13181.55, FII_Net_Cr: 1984.41, DII_Net_Cr: -426.36, Combined_FII_DII_Net_Cr: 1558.05, Nifty50_Last: null },
+      { Date: "15-Dec-2026", FII_Buy_Cr: 16772.64, FII_Sell_Cr: 15704.44, FII_Net_Cr: 1068.20, DII_Net_Cr: -2475.95, Combined_FII_DII_Net_Cr: -1407.75, Nifty50_Last: null },
+      { Date: "14-Dec-2026", FII_Buy_Cr: 15806.22, FII_Sell_Cr: 14064.23, FII_Net_Cr: 1741.99, DII_Net_Cr: 812.33, Combined_FII_DII_Net_Cr: 2554.32, Nifty50_Last: null },
+    ];
+
+    let fnoRows = [
+      { Date: "30-Dec-2026", Participant: "FII", Idx_Fut_Net: -90613, Idx_Fut_Long_Pct: 21.7, Idx_Call_Net: -254000, Idx_Put_Net: 338000, Stk_Fut_Net: 694000, Stk_Call_Net: -29105, Stk_Put_Net: 49219 }
+    ];
+
+    let dealsRows = [];
+
+    let cashBarChart = null, cashLineChart = null, fnoChart = null;
+
+    // --- Tabs ---
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // --- Render Cash ---
+    function renderCash() {
+      const latest = cashRows[0] || {};
+      const sumFii = cashRows.reduce((a, r) => a + (Number(r.FII_Net_Cr) || 0), 0);
+      const sumDii = cashRows.reduce((a, r) => a + (Number(r.DII_Net_Cr) || 0), 0);
+      const sumComb = sumFii + sumDii;
+
+      document.getElementById("cashKpis").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Latest FII Net (${latest.Date || "—"})</div>
+          <div class="kpi-val ${cls(latest.FII_Net_Cr)}">₹${fmtSigned(latest.FII_Net_Cr)} Cr</div>
+          <div class="kpi-sub">Buy ₹${fmtNum(latest.FII_Buy_Cr)} | Sell ₹${fmtNum(latest.FII_Sell_Cr)}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Latest DII Net (${latest.Date || "—"})</div>
+          <div class="kpi-val ${cls(latest.DII_Net_Cr)}">₹${fmtSigned(latest.DII_Net_Cr)} Cr</div>
+          <div class="kpi-sub">Combined: ₹${fmtSigned(latest.Combined_FII_DII_Net_Cr)} Cr</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Loaded Period FII Net</div>
+          <div class="kpi-val ${cls(sumFii)}">₹${fmtSigned(sumFii)} Cr</div>
+          <div class="kpi-sub">${cashRows.length} sessions in table</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Loaded Period DII Net</div>
+          <div class="kpi-val ${cls(sumDii)}">₹${fmtSigned(sumDii)} Cr</div>
+          <div class="kpi-sub">Combined: ₹${fmtSigned(sumComb)} Cr</div>
+        </div>
+      `;
+
+      const q = (document.getElementById("cashSearch").value || "").toLowerCase();
+      const filtered = cashRows.filter(r => !q || String(r.Date).toLowerCase().includes(q));
+      document.getElementById("cashTableBody").innerHTML = filtered.map(r => `
+        <tr>
+          <td>${r.Date || "—"}</td>
+          <td>${fmtNum(r.FII_Buy_Cr)}</td>
+          <td>${fmtNum(r.FII_Sell_Cr)}</td>
+          <td class="${cls(r.FII_Net_Cr)}">${fmtSigned(r.FII_Net_Cr)}</td>
+          <td class="${cls(r.DII_Net_Cr)}">${fmtSigned(r.DII_Net_Cr)}</td>
+          <td class="${cls(r.Combined_FII_DII_Net_Cr)}">${fmtSigned(r.Combined_FII_DII_Net_Cr)}</td>
+          <td>${r.Nifty50_Last ? fmtNum(r.Nifty50_Last) : "—"}</td>
+        </tr>
+      `).join("");
+
+      const ordered = [...cashRows].slice(0, 30).reverse();
+      const labels = ordered.map(r => r.Date);
+      const fiiData = ordered.map(r => Number(r.FII_Net_Cr) || 0);
+      const diiData = ordered.map(r => Number(r.DII_Net_Cr) || 0);
+      let cFii = 0, cDii = 0;
+      const cumFii = fiiData.map(v => (cFii += v));
+      const cumDii = diiData.map(v => (cDii += v));
+
+      if (cashBarChart) cashBarChart.destroy();
+      cashBarChart = new Chart(document.getElementById("cashBarChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "FII Net (Cr)", data: fiiData, backgroundColor: "#38bdf8" },
+            { label: "DII Net (Cr)", data: diiData, backgroundColor: "#10b981" }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#e6edf7" } } },
+          scales: {
+            x: { ticks: { color: "#8fa3bf" }, grid: { color: "#22304f" } },
+            y: { ticks: { color: "#8fa3bf" }, grid: { color: "#22304f" } }
+          }
+        }
+      });
+
+      if (cashLineChart) cashLineChart.destroy();
+      cashLineChart = new Chart(document.getElementById("cashLineChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Cumulative FII (Cr)", data: cumFii, borderColor: "#38bdf8", tension: 0.25 },
+            { label: "Cumulative DII (Cr)", data: cumDii, borderColor: "#10b981", tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#e6edf7" } } },
+          scales: {
+            x: { ticks: { color: "#8fa3bf" }, grid: { color: "#22304f" } },
+            y: { ticks: { color: "#8fa3bf" }, grid: { color: "#22304f" } }
+          }
+        }
+      });
+    }
+
+    // --- Render F&O OI ---
+    function renderFno() {
+      const dates = [...new Set(fnoRows.map(r => r.Date).filter(Boolean))];
+      const sel = document.getElementById("fnoDateFilter");
+      const prev = sel.value;
+      sel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join("");
+      if (dates.includes(prev)) sel.value = prev;
+      const activeDate = sel.value || dates[0];
+      const dayRows = fnoRows.filter(r => r.Date === activeDate);
+      const fii = dayRows.find(r => String(r.Participant).toUpperCase() === "FII") || dayRows[0] || {};
+
+      document.getElementById("fnoKpis").innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">FII Index Futures Net</div>
+          <div class="kpi-val ${cls(fii.Idx_Fut_Net)}">${fmtSigned(fii.Idx_Fut_Net, 0)}</div>
+          <div class="kpi-sub">${fii.Idx_Fut_Long_Pct || 0}% Long (${activeDate || "—"})</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">FII Index Calls Net</div>
+          <div class="kpi-val ${cls(fii.Idx_Call_Net)}">${fmtSigned(fii.Idx_Call_Net, 0)}</div>
+          <div class="kpi-sub">Call OI Long − Short</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">FII Index Puts Net</div>
+          <div class="kpi-val ${cls(fii.Idx_Put_Net)}">${fmtSigned(fii.Idx_Put_Net, 0)}</div>
+          <div class="kpi-sub">Put OI Long − Short</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">FII Stock Futures Net</div>
+          <div class="kpi-val ${cls(fii.Stk_Fut_Net)}">${fmtSigned(fii.Stk_Fut_Net, 0)}</div>
+          <div class="kpi-sub">Calls: ${fmtSigned(fii.Stk_Call_Net, 0)} | Puts: ${fmtSigned(fii.Stk_Put_Net, 0)}</div>
+        </div>
+      `;
+
+      document.getElementById("fnoTableBody").innerHTML = dayRows.map(r => `
+        <tr>
+          <td>${r.Date}</td>
+          <td class="left"><strong>${r.Participant}</strong></td>
+          <td class="${cls(r.Idx_Fut_Net)}">${fmtSigned(r.Idx_Fut_Net, 0)}</td>
+          <td>${fmtNum(r.Idx_Fut_Long_Pct, 1)}%</td>
+          <td class="${cls(r.Idx_Call_Net)}">${fmtSigned(r.Idx_Call_Net, 0)}</td>
+          <td class="${cls(r.Idx_Put_Net)}">${fmtSigned(r.Idx_Put_Net, 0)}</td>
+          <td class="${cls(r.Stk_Fut_Net)}">${fmtSigned(r.Stk_Fut_Net, 0)}</td>
+          <td class="${cls(r.Stk_Call_Net)}">${fmtSigned(r.Stk_Call_Net, 0)}</td>
+          <td class="${cls(r.Stk_Put_Net)}">${fmtSigned(r.Stk_Put_Net, 0)}</td>
+        </tr>
+      `).join("");
+
+      if (fnoChart) fnoChart.destroy();
+      fnoChart = new Chart(document.getElementById("fnoChart"), {
+        type: "bar",
+        data: {
+          labels: dayRows.map(r => r.Participant),
+          datasets: [
+            { label: "Idx Futures Net", data: dayRows.map(r => Number(r.Idx_Fut_Net) || 0), backgroundColor: "#38bdf8" },
+            { label: "Idx Calls Net", data: dayRows.map(r => Number(r.Idx_Call_Net) || 0), backgroundColor: "#10b981" },
+            { label: "Idx Puts Net", data: dayRows.map(r => Number(r.Idx_Put_Net) || 0), backgroundColor: "#ef4444" },
+            { label: "Stock Futures Net", data: dayRows.map(r => Number(r.Stk_Fut_Net) || 0), backgroundColor: "#a78bfa" }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#e6edf7" } } },
+          scales: {
+            x: { ticks: { color: "#8fa3bf" }, grid: { color: "#22304f" } },
+            y: { ticks: { color: "#8fa3bf" }, grid: { color: "#22304f" } }
+          }
+        }
+      });
+    }
+
+    // --- Render Bulk/Block Deals ---
+    function renderDeals() {
+      const q = (document.getElementById("dealsSearch").value || "").toLowerCase();
+      const t = document.getElementById("dealsTypeFilter").value;
+      const s = document.getElementById("dealsSideFilter").value;
+
+      const filtered = dealsRows.filter(r => {
+        if (t !== "ALL" && String(r.Deal_Type).toUpperCase() !== t) return false;
+        if (s !== "ALL" && String(r.Buy_Sell).toUpperCase() !== s) return false;
+        if (q) {
+          const hay = `${r.Symbol} ${r.Company_Name} ${r.Client_Name}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById("dealsTableBody").innerHTML = `
+          <tr><td colspan="9" class="left muted">No deals loaded yet. Once GitHub Actions runs (or you upload <code>bulk_block_deals_live.csv</code>), company and client names will appear here.</td></tr>
+        `;
+        return;
+      }
+
+      document.getElementById("dealsTableBody").innerHTML = filtered.map(r => {
+        const isBuy = String(r.Buy_Sell).toUpperCase() === "BUY";
+        const isBulk = String(r.Deal_Type).toUpperCase() === "BULK";
+        return `
+          <tr>
+            <td>${r.Date}</td>
+            <td class="left"><span class="badge ${isBulk ? "badge-bulk" : "badge-block"}">${r.Deal_Type}</span></td>
+            <td class="left"><strong>${r.Symbol}</strong></td>
+            <td class="left">${r.Company_Name}</td>
+            <td class="left">${r.Client_Name}</td>
+            <td class="left"><span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${r.Buy_Sell}</span></td>
+            <td>${fmtNum(r.Quantity, 0)}</td>
+            <td>${fmtNum(r.Price)}</td>
+            <td>${fmtNum(r.Value_Cr)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // --- Event Wiring ---
+    document.getElementById("cashSearch").addEventListener("input", renderCash);
+    document.getElementById("fnoDateFilter").addEventListener("change", renderFno);
+    document.getElementById("dealsSearch").addEventListener("input", renderDeals);
+    document.getElementById("dealsTypeFilter").addEventListener("change", renderDeals);
+    document.getElementById("dealsSideFilter").addEventListener("change", renderDeals);
+
+    function wireUpload(inputId, handler) {
+      document.getElementById(inputId).addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => handler(parseCSV(String(reader.result || "")));
+        reader.readAsText(file);
+      });
+    }
+    wireUpload("cashFileInput", (rows) => { if (rows.length) { cashRows = rows; renderCash(); } });
+    wireUpload("fnoFileInput", (rows) => { if (rows.length) { fnoRows = rows; renderFno(); } });
+    wireUpload("dealsFileInput", (rows) => { if (rows.length) { dealsRows = rows; renderDeals(); } });
+
+    // --- Auto-Load from GitHub Pages ---
+    async function autoLoadAll() {
+      const bust = Date.now();
+      let updated = [];
+      try {
+        const r = await fetch(`./fii_dii_live_data.csv?t=${bust}`);
+        if (r.ok) {
+          const rows = parseCSV(await r.text());
+          if (rows.length) { cashRows = rows; renderCash(); updated.push("Cash"); }
+        }
+      } catch {}
+      try {
+        const r = await fetch(`./fii_dii_fno_oi.csv?t=${bust}`);
+        if (r.ok) {
+          const rows = parseCSV(await r.text());
+          if (rows.length) { fnoRows = rows; renderFno(); updated.push("F&O OI"); }
+        }
+      } catch {}
+      try {
+        const r = await fetch(`./bulk_block_deals_live.csv?t=${bust}`);
+        if (r.ok) {
+          const rows = parseCSV(await r.text());
+          if (rows.length) { dealsRows = rows; renderDeals(); updated.push("Deals"); }
+        }
+      } catch {}
+
+      const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("lastSync").textContent = updated.length
+        ? `Live CSVs loaded: ${updated.join(", ")} (${now})`
+        : `Snapshot view — checked ${now}`;
+    }
+
+    // Initial render + auto-poll every 5 minutes
+    renderCash();
+    renderFno();
+    renderDeals();
+    autoLoadAll();
+    setInterval(autoLoadAll, 5 * 60 * 1000);
+  </script>
+</body>
+</html>
